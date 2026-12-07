@@ -5,11 +5,12 @@ const digest = value => createHash("sha256").update(value).digest();
 
 export async function POST(request) {
     const secret = process.env.TRANSFERS_UPLOAD_KEY;
-    if (!secret || !process.env.TRANSFERS_BUCKET) {
+    const expected = secret ? digest("Bearer " + secret) : Buffer.from(process.env.TRANSFERS_OWNER_DIGEST || "", "hex");
+    if (expected.length !== 32 || !process.env.TRANSFERS_BUCKET) {
         return Response.json({error: "Transfers are not configured yet."}, {status: 503});
     }
     const authorization = request.headers.get("authorization") || "";
-    if (!timingSafeEqual(digest(authorization), digest("Bearer " + secret))) {
+    if (!timingSafeEqual(digest(authorization), expected)) {
         return Response.json({error: "The upload key is incorrect."}, {status: 401});
     }
     const body = await request.json().catch(() => null);

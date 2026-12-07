@@ -46,6 +46,8 @@ For AWS setup, `infra/transfers.yaml` defines a dedicated bucket, browser CORS, 
 | `TRANSFERS_REGION` | Stack output `TransfersRegion` |
 | `TRANSFERS_UPLOAD_KEY` | A random owner key, for example the output of `openssl rand -hex 32`. Keep it in your password manager. |
 
+On Amplify, set these three variables for the production branch and redeploy after changing them. The build packages the bucket, region, and a SHA-256 verifier for the key. Attach the stack's policy to the branch's SSR compute role so the running app can access the bucket.
+
 When serving the app behind CloudFront, allow POST and forward the Authorization header to the Next.js origin for `/api/transfers`. Respect the app's cache directives for recipient pages and download redirects.
 
 For local testing, the AWS SDK accepts `AWS_ENDPOINT_URL_S3` for a local S3 emulator. Configure the emulator's bucket CORS to allow the local app origin, PUT requests and the ETag response header. Use dummy AWS credentials with the emulator.
