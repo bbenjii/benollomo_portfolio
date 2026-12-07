@@ -1,7 +1,7 @@
 "use client";
 
 import {useState} from "react";
-import {Upload} from "lucide-react";
+import {ArrowRight, Upload} from "lucide-react";
 import {fileSize} from "../file-size";
 import {uploadFile, uploadRequest} from "./browser-upload";
 
@@ -32,7 +32,7 @@ export default function UploadPage() {
                 setSignedIn(true);
             }
         } catch (err) {
-            setError(err.message);
+            setError(err.status === 401 ? "Incorrect password. Try again." : err.message);
             if (err.status === 401) setSignedIn(false);
         } finally {
             setBusy(false);
@@ -56,16 +56,23 @@ export default function UploadPage() {
         }
     }
 
-    return <>
-        <h1 className="text-2xl tracking-tight">File transfers</h1>
+    return <div className={signedIn ? "mx-auto max-w-[34rem]" : "max-w-md"}>
+        {signedIn ? <h1 className="text-2xl tracking-tight">File transfers</h1>
+            : <h1 className="text-2xl font-medium leading-tight tracking-tight sm:text-[2rem]">enter the password broski</h1>}
         <form onSubmit={submit} className="mt-6 space-y-5">
-            {!signedIn ? <>
-                <label className="block">Owner upload key
-                    <input className={input + " mt-2"} type="password" autoComplete="current-password"
+            {!signedIn ? <div>
+                <label htmlFor="upload-password" className="text-sm text-neutral-300">Password</label>
+                <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+                    <input id="upload-password" name="password" type="password" autoComplete="current-password"
+                           className="h-11 min-w-0 rounded-lg border border-neutral-600 bg-neutral-950 px-3 focus:border-sky-300 focus:outline-2 focus:outline-sky-300 sm:flex-1"
+                           aria-describedby={error ? "upload-error" : undefined}
                            value={key} onChange={event => setKey(event.target.value)} required/>
-                </label>
-                <button className={button} disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
-            </> : <>
+                    <button type="submit" disabled={busy}
+                            className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-full bg-neutral-100 px-5 text-sm font-medium text-neutral-900 hover:bg-sky-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:opacity-50">
+                        {busy ? "Signing in…" : "Sign in"} <ArrowRight size={16} aria-hidden="true"/>
+                    </button>
+                </div>
+            </div> : <>
                 <label className="relative flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-600 p-8 text-center hover:border-sky-300 focus-within:ring-2 focus-within:ring-sky-300"
                        onDragOver={event => event.preventDefault()} onDrop={event => {
                            event.preventDefault();
@@ -100,6 +107,6 @@ export default function UploadPage() {
             </label>
             <button className={button} onClick={copyLink}>{copied ? "Copied" : "Copy link"}</button>
         </section>}
-        {error && <p role="alert" className="mt-4 text-red-300">{error}</p>}
-    </>;
+        {error && <p id="upload-error" role="alert" className="mt-4 text-red-300">{error}</p>}
+    </div>;
 }

@@ -1,3 +1,6 @@
+import {previewType} from "@/utils/transfer-preview.mjs";
+import {makeThumbnail} from "../make-thumbnail";
+
 export async function uploadRequest(key, action, fields = {}) {
     const response = await fetch("/api/transfers", {
         method: "POST",
@@ -42,6 +45,7 @@ async function retry(operation) {
 export async function uploadFile(key, file, days, progress) {
     const {id, uploadId, partSize} = await uploadRequest(key, "start", {name: file.name, size: file.size, days});
     const session = {id, uploadId};
+    const preview = makeThumbnail(file, previewType(file.name)).catch(() => null);
     try {
         const count = Math.max(1, Math.ceil(file.size / partSize));
         const etags = [];
@@ -55,7 +59,8 @@ export async function uploadFile(key, file, days, progress) {
             etags.push(etag);
             progress(offset + part.size);
         }
-        await retry(() => uploadRequest(key, "complete", {...session, etags, size: file.size}));
+        const thumbnail = (await preview)?.split(",")[1];
+        await retry(() => uploadRequest(key, "complete", {...session, etags, size: file.size, thumbnail}));
         return new URL("/transfers/" + id, window.location.origin).href;
     } catch (error) {
         // The bucket also cleans up partial uploads if the tab or network disappears.

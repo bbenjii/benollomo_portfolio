@@ -22,6 +22,8 @@ export async function POST(request) {
     } catch (error) {
         if (error instanceof RangeError) return Response.json({error: error.message}, {status: 400});
         console.error("S3 transfer request failed", body.action, error.name, error.$metadata?.requestId);
-        return Response.json({error: "Storage could not finish this request. Please try again."}, {status: 502});
+        // Only the authenticated owner reaches this point, so name the AWS error to make setup problems diagnosable.
+        const code = [body.action, error.name].filter(Boolean).join(": ");
+        return Response.json({error: `Storage could not finish this request (${code}). Please try again.`}, {status: 502});
     }
 }

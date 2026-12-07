@@ -4,7 +4,7 @@ import {useEffect, useRef, useState} from "react";
 import {ChevronLeft, ChevronRight, Play, ZoomIn, ZoomOut, RotateCcw} from "lucide-react";
 import styles from "./photography-gallery.module.css";
 
-export default function PhotographyStage({photo, onPrevious, onNext}) {
+export default function PhotographyStage({photo, onPrevious, onNext, onImageError}) {
     const canvas = useRef(null);
     const image = useRef(null);
     const pointers = useRef(new Map());
@@ -70,7 +70,7 @@ export default function PhotographyStage({photo, onPrevious, onNext}) {
                      if (start && !start.pinch && current.current.scale === 1 && event.pointerType === "touch") {
                          const dx = event.clientX - start.startX;
                          const dy = event.clientY - start.startY;
-                         if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) (dx < 0 ? onNext : onPrevious)();
+                         if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) (dx < 0 ? onNext : onPrevious)?.();
                      }
                      // A remaining finger after pinching must not become a navigation swipe.
                      if (!pointers.current.size) gesture.current = null;
@@ -78,7 +78,7 @@ export default function PhotographyStage({photo, onPrevious, onNext}) {
                  onPointerCancel={() => { pointers.current.clear(); gesture.current = null; }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img ref={image} src={photo.src} alt={photo.alt} width={photo.width} height={photo.height}
-                     draggable={false} className={styles.fullImage}
+                     draggable={false} onError={onImageError} className={styles.fullImage}
                      style={{transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, backgroundImage: `url("${photo.thumbnail}")`}}/>
             </div>
             {playing && <div className={styles.liveOverlay}>
@@ -95,8 +95,8 @@ export default function PhotographyStage({photo, onPrevious, onNext}) {
                 {photo.video && <button type="button" className={styles.textControl} onClick={() => { update(1); setVideoError(false); setPlaying(true); }}><Play size={16}/> Live</button>}
             </div>
             {videoError && <p role="status" className={styles.videoError}>This Live Photo couldn’t play. You can still view the photo.</p>}
-            <button type="button" className={`${styles.control} ${styles.previous}`} onClick={onPrevious} aria-label="Previous photo"><ChevronLeft/></button>
-            <button type="button" className={`${styles.control} ${styles.next}`} onClick={onNext} aria-label="Next photo"><ChevronRight/></button>
+            {onPrevious && <button type="button" className={`${styles.control} ${styles.previous}`} onClick={onPrevious} aria-label="Previous photo"><ChevronLeft/></button>}
+            {onNext && <button type="button" className={`${styles.control} ${styles.next}`} onClick={onNext} aria-label="Next photo"><ChevronRight/></button>}
         </div>
     );
 }

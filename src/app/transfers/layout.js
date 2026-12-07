@@ -5,5 +5,5 @@ export const metadata = {
 };
 
 export default function TransferLayout({children}) {
-    return <main className="mx-auto max-w-xl px-4 py-12 sm:py-16">{children}</main>;
+    return <main className="px-4 py-12 sm:py-16">{children}</main>;
 }
