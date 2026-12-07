@@ -1,0 +1,11 @@
+import {getDownloadUrl} from "@/utils/transfers.mjs";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(_request, {params}) {
+    const {id} = await params;
+    const url = await getDownloadUrl(id);
+    const headers = {"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"};
+    if (!url) return new Response("This transfer has expired or is unavailable.", {status: 410, headers});
+    return new Response(null, {status: 302, headers: {...headers, Location: url}});
+}

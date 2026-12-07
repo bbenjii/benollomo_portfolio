@@ -32,6 +32,24 @@ The gallery supports country, city, camera, and lens filters, plus capture-date,
 
 The viewer supports 1–4× zoom with buttons, double-click, wheel, or pinch; drag to pan while zoomed. Swiping between photos is enabled at 1×. The information button opens a ChronoFrame-style sidebar (or floating bottom panel on mobile) with basic information, shooting parameters, histogram, equipment, shooting mode, and technical parameters. Empty fields and sections are omitted. An optional `video` URL enables a LIVE badge and muted, inline playback with native controls. The current catalog has no Live Photo video pairs, so these controls remain hidden until matching videos are added. Playback support depends on the browser and video codec; failed playback returns to the still image with a message.
 
+## File transfers
+
+Open `/transfers/upload`, sign in with your owner key, choose or drop one file, and select 7 or 30 days. Keep the tab open until **Copy link** appears. The recipient can download without signing in. The owner key stays in tab memory, so refreshing requires signing in again.
+
+The browser sends multipart uploads directly to S3 and retries interrupted parts. The portfolio stores the original filename with the object and issues short-lived download URLs capped at the transfer deadline. The S3 bucket is private and unversioned. Lifecycle rules remove expired files and abandon incomplete uploads after two days. S3 performs cleanup asynchronously. The public download route checks expiry on each request.
+
+For AWS setup, `infra/transfers.yaml` defines a dedicated bucket, browser CORS, cleanup rules, and an IAM policy. When provisioning, set `SiteOrigin` to the exact HTTPS origin visitors use (default `https://benollomo.com`). Run the portfolio on Node.js 20 or later and attach the output `AppStoragePolicyArn` to its server runtime role. Set the following server-side environment variables in the hosting service, or in the existing ignored `.env` file for local development.
+
+| Variable | Value |
+| --- | --- |
+| `TRANSFERS_BUCKET` | Stack output `TransfersBucket` |
+| `TRANSFERS_REGION` | Stack output `TransfersRegion` |
+| `TRANSFERS_UPLOAD_KEY` | A random owner key, for example the output of `openssl rand -hex 32`. Keep it in your password manager. |
+
+When serving the app behind CloudFront, allow POST and forward the Authorization header to the Next.js origin for `/api/transfers`. Respect the app's cache directives for recipient pages and download redirects.
+
+For local testing, the AWS SDK accepts `AWS_ENDPOINT_URL_S3` for a local S3 emulator. Configure the emulator's bucket CORS to allow the local app origin, PUT requests and the ETag response header. Use dummy AWS credentials with the emulator.
+
 ## Next.js resources
 
 To learn more about Next.js, take a look at the following resources:

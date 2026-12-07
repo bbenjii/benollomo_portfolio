@@ -1,0 +1,58 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Private storage for portfolio file transfers
+Parameters:
+  SiteOrigin:
+    Type: String
+    Default: https://benollomo.com
+    Description: Exact site origin allowed to upload parts from a browser
+Resources:
+  TransfersBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: [!Ref SiteOrigin]
+            AllowedMethods: [PUT]
+            AllowedHeaders: ["*"]
+            ExposedHeaders: [ETag]
+            MaxAge: 3600
+      LifecycleConfiguration:
+        Rules:
+          - Id: SevenDayTransfers
+            Prefix: 7d/
+            ExpirationInDays: 7
+            Status: Enabled
+          - Id: ThirtyDayTransfers
+            Prefix: 30d/
+            ExpirationInDays: 30
+            Status: Enabled
+          - Id: AbandonedUploads
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 2
+            Status: Enabled
+  AppStoragePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: s3:ListBucket
+            Resource: !GetAtt TransfersBucket.Arn
+          - Effect: Allow
+            Action: [s3:GetObject, s3:PutObject, s3:AbortMultipartUpload]
+            Resource: !Sub "${TransfersBucket.Arn}/*"
+Outputs:
+  TransfersBucket:
+    Value: !Ref TransfersBucket
+  TransfersRegion:
+    Value: !Ref AWS::Region
+  AppStoragePolicyArn:
+    Value: !Ref AppStoragePolicy
