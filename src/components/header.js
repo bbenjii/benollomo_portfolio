@@ -13,8 +13,9 @@ export default function Header({}) {
         const pathNames = (currentPath.split('/')).filter(p => p)
         let updatedSubpaths = []
         pathNames.forEach((subpath, index) => {
-            const transferLink = pathNames[0] === 'transfers' && index === 1 && subpath !== 'upload'
-            const nav = {name: transferLink ? 'download' : subpath}
+            const transferLink = pathNames[0] === 'transfers' && index === 1 && !['upload', 'sent'].includes(subpath)
+            const sentDetail = pathNames[0] === 'transfers' && pathNames[1] === 'sent' && index === 2
+            const nav = {name: transferLink ? 'download' : sentDetail ? 'details' : subpath}
             let link = '/'
             for (let i = 0; i <= index; i++) {
                 link += `${pathNames[i]}/`

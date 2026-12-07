@@ -12,7 +12,7 @@ import {openPdf} from "../open-pdf";
 import PdfViewer, {PageStrip, PdfPage} from "./pdf-viewer";
 import styles from "./viewer.module.css";
 
-export default function FilePreview({id, name, size, expiresAt, expiryDate, expiryTime}) {
+export default function FilePreview({id, name, size, expiresAt, expiryDate, expiryTime, showHeader = true, defaultOpen = false, onPreviewRecorded}) {
     const type = previewType(name);
     const video = type?.startsWith("video/");
     const isPdf = type === "application/pdf";
@@ -21,11 +21,12 @@ export default function FilePreview({id, name, size, expiresAt, expiryDate, expi
     const [playing, setPlaying] = useState(false);
     const [playbackError, setPlaybackError] = useState(false);
     const [videoInfo, setVideoInfo] = useState(null);
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(defaultOpen && Boolean(type));
     const [showInfo, setShowInfo] = useState(false);
     const [page, setPage] = useState(1);
     const dialog = useRef(null);
     const opener = useRef(null);
+    const recordedOpen = useRef(false);
     const infoToggle = useRef(null);
     const download = `/transfers/${id}/download`;
 
@@ -71,7 +72,6 @@ export default function FilePreview({id, name, size, expiresAt, expiryDate, expi
         const element = dialog.current;
         const openButton = opener.current;
         const overflow = document.body.style.overflow;
-        setShowInfo(window.matchMedia("(min-width: 769px)").matches);
         element.showModal();
         document.body.style.overflow = "hidden";
         return () => {
@@ -81,7 +81,16 @@ export default function FilePreview({id, name, size, expiresAt, expiryDate, expi
         };
     }, [open]);
 
+    useEffect(() => {
+        if (open && !recordedOpen.current) {
+            fetch(`/transfers/${id}/preview`, {method: "POST", headers: {"X-Transfer-Action": "preview"}})
+                .then(response => {if (response.ok) onPreviewRecorded?.();}).catch(() => {});
+        }
+        recordedOpen.current = open;
+    }, [id, open, onPreviewRecorded]);
+
     function closeViewer() {
+        setShowInfo(false);
         setPlaying(false);
         setOpen(false);
     }
@@ -106,7 +115,7 @@ export default function FilePreview({id, name, size, expiresAt, expiryDate, expi
     </a>;
 
     return <>
-        <header className={styles.summaryHeader}>
+        {showHeader && <header className={styles.summaryHeader}>
             <div>
                 <h1>{name}</h1>
                 <p className={styles.summaryMeta}>
@@ -115,11 +124,14 @@ export default function FilePreview({id, name, size, expiresAt, expiryDate, expi
                 </p>
             </div>
             {downloadLink}
-        </header>
+        </header>}
         <button type="button" ref={opener} aria-label={`Open preview of ${name}`} aria-haspopup="dialog"
             className={showCover ? styles.summaryCover : gallery.textControl}
             data-document={showCover && isPdf ? true : undefined}
-            onClick={() => {if (showCover) setPage(1); setOpen(true);}}>
+            onClick={() => {
+                if (showCover) setPage(1);
+                setOpen(true);
+            }}>
             {showCover && (pdf ? <PdfPage pdf={pdf} number={1} edge={800} thumbnail/>
                 : <Image unoptimized src={preview.src} width={1024} height={1024} alt="" onError={() => setPreview({})}/>)}
             <span className={styles.previewLabel}><Expand size={16} aria-hidden="true"/>Open preview</span>

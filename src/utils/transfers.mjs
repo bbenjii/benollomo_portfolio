@@ -6,14 +6,14 @@ import {
 import {getSignedUrl} from "@aws-sdk/s3-request-presigner";
 import {maxOriginalPreviewBytes, maxThumbnailBytes, previewType} from "./transfer-preview.mjs";
 
-const s3 = new S3Client({
+export const s3 = new S3Client({
     region: process.env.TRANSFERS_REGION,
     forcePathStyle: Boolean(process.env.AWS_ENDPOINT_URL_S3),
     // The browser supplies the body after signing. It cannot use a checksum of an empty body.
     requestChecksumCalculation: "WHEN_REQUIRED",
 });
 const day = 86_400_000;
-const idPattern = /^(7|30)-[A-Za-z0-9_-]{22}$/;
+export const idPattern = /^(7|30)-[A-Za-z0-9_-]{22}$/;
 
 function object(id) {
     if (!idPattern.test(id)) throw new TypeError("Invalid transfer link.");
@@ -31,6 +31,7 @@ export async function getTransfer(id) {
         return {
             name: decodeURIComponent(head.Metadata.filename),
             size: head.ContentLength,
+            createdAt: head.LastModified.getTime(),
             expiresAt: head.LastModified.getTime() + Number(id.split("-")[0]) * day,
         };
     } catch (error) {

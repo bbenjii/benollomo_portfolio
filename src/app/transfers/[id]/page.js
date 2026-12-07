@@ -15,7 +15,7 @@ export default async function TransferPage({params}) {
 
     const expires = new Date(transfer.expiresAt);
     const zone = {timeZone: "America/Toronto"};
-    return <FilePreview key={id} id={id} name={transfer.name} size={transfer.size}
+    return <FilePreview key={id} id={id} name={transfer.name} size={transfer.size} defaultOpen
                         expiresAt={expires.toISOString()}
                         expiryDate={expires.toLocaleDateString("en-CA", {...zone, month: "short", day: "numeric", year: "numeric"})}
                         expiryTime={expires.toLocaleTimeString("en-CA", {...zone, hour: "numeric", minute: "2-digit", timeZoneName: "short"})}/>;

@@ -1,5 +1,6 @@
 import {createHash, timingSafeEqual} from "node:crypto";
 import {startUpload, updateUpload} from "@/utils/transfers.mjs";
+import {getSentTransfer, listSentTransfers} from "@/utils/transfer-history.mjs";
 
 const digest = value => createHash("sha256").update(value).digest();
 
@@ -17,8 +18,19 @@ export async function POST(request) {
     if (!body || typeof body !== "object") return Response.json({error: "Invalid request."}, {status: 400});
     try {
         if (body.action === "login") return Response.json({ok: true});
+        const headers = {"Cache-Control": "private, no-store"};
+        if (body.action === "sent") return Response.json(await listSentTransfers(), {headers});
+        if (body.action === "details") {
+            const entry = await getSentTransfer(body.id);
+            return entry ? Response.json(entry, {headers})
+                : Response.json({error: "Transfer not found."}, {status: 404, headers});
+        }
         const result = body.action === "start" ? await startUpload(body) : await updateUpload(body);
-        return Response.json(result, {headers: {"Cache-Control": "no-store"}});
+        if (body.action === "complete") {
+            // A completed upload can still be shared if indexing fails. The Sent page repairs missing entries.
+            await getSentTransfer(body.id).catch(error => console.error("Transfer history write failed", error.name));
+        }
+        return Response.json(result, {headers});
     } catch (error) {
         if (error instanceof RangeError) return Response.json({error: error.message}, {status: 400});
         console.error("S3 transfer request failed", body.action, error.name, error.$metadata?.requestId);
